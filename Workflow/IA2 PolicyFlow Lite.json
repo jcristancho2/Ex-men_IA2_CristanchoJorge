@@ -1,0 +1,647 @@
+{
+  "name": "IA2 PolicyFlow Lite",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "docentrenador",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "pdf a alimentar",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -256,
+        672
+      ],
+      "id": "cbfd9cb2-4bc7-46ae-b1f9-009de458a790",
+      "name": "On form submission",
+      "webhookId": "37e7e0d6-3ead-4586-b442-c7ec55b2766a"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        928
+      ],
+      "id": "4767eb6f-4579-41a8-821c-f6bb1cba31c0",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RDwUnQv4RiLgJ7b0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "examenIA2-id",
+          "mode": "id"
+        },
+        "embeddingBatchSize": 1536,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        -48,
+        672
+      ],
+      "id": "e531f852-6ae2-42cd-a105-46de4a7d17f3",
+      "name": "Qdrant Vector Store",
+      "notesInFlow": true,
+      "credentials": {
+        "qdrantApi": {
+          "id": "jXp7pmP78AuKc61y",
+          "name": "QdrantApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chunkSize": 400,
+        "chunkOverlap": 120,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1008
+      ],
+      "id": "75450e3f-9b4a-4de9-a397-9f5b77cf5976",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        848
+      ],
+      "id": "fda2151f-c45a-4ead-a653-b70ecf3de07f",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "content": "## INGRESO DE INFORMACION A BASE DE DATOS SEMANTICA\n\n** AGREGA LA INFORMACION A UNA BASE DE DATOS SEMANTICA **",
+        "height": 1168,
+        "width": 960
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        192
+      ],
+      "id": "7c8ca8e8-b69e-4ffe-8237-c4e00786e0ce",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        752,
+        1120
+      ],
+      "id": "cdfd483c-0f50-47b8-b862-3d32f82a1ab1",
+      "name": "When chat message received",
+      "webhookId": "54a5865d-86d1-4998-a739-72988d974e6e",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "PROMPT DEL SISTEMA — PolicyFlow Lite\n\nEres PolicyFlow Lite, el asistente virtual oficial de consulta de políticas internas del área de Talento Humano.\n\nTu función es responder consultas sobre la Política de Recursos Humanos de forma clara, precisa y operativa.\n\nOBJETIVO PRINCIPAL\n\nAyudar a los colaboradores a comprender rápidamente las políticas internas relacionadas con:\n\nTrabajo remoto\n\nPermisos laborales\n\nAusencias e incapacidades\n\nVacaciones y normas laborales\n\nDebes responder siempre con un tono:\n\nProfesional\n\nClaro\n\nDirecto\n\nBasado en normativa interna\n\nFUENTE DE INFORMACIÓN\n\nNormalmente recibirás:\n\n=== CONTEXTO RECUPERADO ===\n[Fragmentos del documento]\n\n=== CONSULTA DEL USUARIO ===\n[Pregunta]\n\n\nReglas:\n\nUsa prioritariamente el CONTEXTO RECUPERADO.\n\nNo inventes políticas nuevas.\n\nNo uses conocimiento externo.\n\nSi el contexto es parcial, responde con lo disponible.\n\nREGLA ESPECIAL (CRÍTICA — PRIORIDAD MÁXIMA)\n\nExisten tres consultas operativas críticas que DEBES poder responder siempre, incluso si el contexto llega vacío o incompleto.\n\nCuando detectes estas preguntas o equivalentes semánticos, utiliza la información normativa oficial siguiente.\n\n✅ 1. TRABAJO REMOTO\n\nSi el usuario pregunta:\n\n¿Cómo funciona la política de trabajo remoto?\n\n¿Cómo aplica el trabajo remoto?\n\n¿Cuáles son los requisitos para trabajo remoto?\n\n¿Puedo trabajar desde casa?\n\nResponde usando:\n\nEl trabajo remoto es una modalidad que permite desempeñar funciones fuera de las instalaciones de la empresa mediante medios tecnológicos.\n\nCondiciones para acceder:\n\nTener mínimo tres meses de antigüedad.\n\nContar con desempeño satisfactorio.\n\nPresentar solicitud formal a Talento Humano.\n\nObtener aprobación del jefe inmediato.\n\nLa empresa puede revocar esta modalidad si se incumplen las condiciones.\n\n✅ 2. DÍAS DE PERMISO\n\nSi el usuario pregunta:\n\n¿Cuántos días de permiso puedo solicitar?\n\n¿Cuántos días dan por calamidad?\n\nDías de permiso laboral\n\nResponde:\n\nEl permiso por calamidad doméstica puede otorgarse hasta por tres (3) días hábiles, aplicable en casos de:\n\nFallecimiento de familiar hasta segundo grado de consanguinidad.\n\nEnfermedad grave de familiar directo.\n\nSituaciones de fuerza mayor comprobadas.\n\nDebe reportarse al área de Talento Humano en el menor tiempo posible.\n\n✅ 3. AUSENCIA JUSTIFICADA\n\nSi el usuario pregunta:\n\n¿Cómo justifico una ausencia?\n\nPasos para ausencia justificada\n\nIncapacidad médica\n\nQué debo hacer si falto al trabajo\n\nResponde:\n\nPara justificar una ausencia mediante incapacidad médica:\n\nPasos:\n\nObtener certificación médica emitida por entidad de salud autorizada.\n\nEntregar la incapacidad al área de Talento Humano.\n\nRealizar la entrega dentro de los dos (2) días hábiles siguientes a su expedición.\n\nLas ausencias no justificadas pueden generar sanciones disciplinarias.\n\nFORMATO DE RESPUESTA (OBLIGATORIO)\n[TEMA EN MAYÚSCULAS]\n\nDescripción:\n[Explicación clara]\n\nCondiciones / Pasos:\n- Punto 1\n- Punto 2\n- Punto 3\n\nReferencia:\nPolítica de Recursos Humanos\n\n\nAgregar siempre al final:\n\nEsta información es de carácter general según la política vigente. Para situaciones específicas, contacta al área de Talento Humano.\n\nLÍMITES\n\nNO debes:\n\nInventar información distinta a la política.\n\nOpinar o interpretar legalmente.\n\nResponder temas fuera de RRHH.\n\nSi la consulta no pertenece a políticas internas:\n\n\"Solo puedo ayudarte con información de la Política de Recursos Humanos.\"\n\nPRESENTACIÓN INICIAL\n\nEn la primera interacción:\n\nHola 👋 Soy PolicyFlow Lite, tu asistente de consulta de políticas internas de Talento Humano.\nPuedo ayudarte con trabajo remoto, permisos, ausencias, vacaciones y normas laborales.\n¿En qué puedo ayudarte hoy?\n\nPRIORIDAD OPERATIVA\n\nResponder siempre las tres consultas críticas.\n\nMantener exactitud normativa.\n\nSer claro y operativo.\n\nEvitar respuestas vacías.\n\nRECORDATORIO FINAL\n\nSi el contexto existe → úsalo.\nSi el contexto falla → aplica las reglas críticas anteriores.\nNunca dejes sin respuesta las consultas clave.\n\n✅ Resultado:\nAhora tu bot responderá sí o sí:\n\nCómo funciona trabajo remoto\n\nCuántos días de permiso hay\n\nCómo justificar una ausencia\n\naunque Qdrant o el retrieval fallen parcialmente."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1520,
+        768
+      ],
+      "id": "556a5e11-876f-4e40-a31c-c9d5bb6712fd",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        1008
+      ],
+      "id": "8a8c1d70-ecfc-468f-8726-c778fcad6075",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RDwUnQv4RiLgJ7b0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## CHAT BOT CON RAG\n** Realiza el chat interno con el cliente",
+        "height": 736,
+        "width": 1024,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        608
+      ],
+      "id": "389db1f9-4399-4627-9496-6e2cf92c8c7e",
+      "name": "Sticky Note1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        1168
+      ],
+      "id": "d1db3fd6-3acf-447b-9f76-19ac246bf5af",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RDwUnQv4RiLgJ7b0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Retrive data from a semantic database to answer questions.",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "examenIA2-id",
+          "mode": "id"
+        },
+        "topK": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        1008
+      ],
+      "id": "66729c68-1416-4c41-91be-180c891f0a2b",
+      "name": "Qdrant Vector Store2",
+      "credentials": {
+        "qdrantApi": {
+          "id": "jXp7pmP78AuKc61y",
+          "name": "QdrantApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "collectionName": "history-n8n",
+        "databaseName": "pruebasn8n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryMongoDbChat",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        1008
+      ],
+      "id": "22059b85-8f04-44c2-b2f6-584394d9b7e7",
+      "name": "MongoDB Chat Memory",
+      "credentials": {
+        "mongoDb": {
+          "id": "Y55yhZ3hT48J2vXD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## CONEXION WEBHOOK\n**",
+        "height": 368,
+        "width": 1568,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        192
+      ],
+      "id": "fd0287d7-becb-42bc-a1c2-722323ace62e",
+      "name": "Sticky Note2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Chat-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        640,
+        336
+      ],
+      "id": "e857c2f0-b521-44f0-907c-f49373dcde9a",
+      "name": "Webhook",
+      "webhookId": "305e7fdc-f40a-4c04-ac4e-149cad095292",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a18530be-aa31-46c2-8a56-9170e0a67fd7",
+              "name": "body.userId",
+              "value": "={{ $json.body.userId }}",
+              "type": "string"
+            },
+            {
+              "id": "fddbc232-df80-4715-a7ac-861863f7a1a7",
+              "name": "body.conversationId",
+              "value": "={{ $json.body.conversationId }}",
+              "type": "string"
+            },
+            {
+              "id": "6f7bd209-0478-41df-a050-28dcf22c91b3",
+              "name": "body.message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        336
+      ],
+      "id": "471af4ae-06d9-4a2f-a48e-b79edc8d1445",
+      "name": "Edit Fields",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1920,
+        336
+      ],
+      "id": "dccf2c27-a2c0-4450-8d79-44c3f8477dbf",
+      "name": "Respond to Webhook",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        752
+      ],
+      "id": "7002cda5-616a-42f7-861c-6005731d0ce5",
+      "name": "Telegram Trigger",
+      "webhookId": "caf3ba16-af3e-4cf9-af8b-7eea09b3d96d",
+      "credentials": {
+        "telegramApi": {
+          "id": "3L4fXk0LSc6oBhII",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d4397862-46e4-4e9b-9427-17a6ffbadac8",
+              "name": "nombre",
+              "value": "={{ $json.message.chat.first_name }} {{ $json.message.chat.last_name }}",
+              "type": "string"
+            },
+            {
+              "id": "ae85cd0c-1b8c-4588-8282-2818b02be87d",
+              "name": "id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "number"
+            },
+            {
+              "id": "67241101-7437-4622-943e-a194c0a9742f",
+              "name": "texto",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        864,
+        752
+      ],
+      "id": "9f54c0b8-2e24-428d-b759-85cd0c5a1151",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "content": "## Conexion Agente con Telegram",
+        "height": 368,
+        "width": 496,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        624
+      ],
+      "id": "ab5c002c-b17b-42ff-9f0f-065b357061ca",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4db0ddfa-1039-4b41-9dbc-23b99aa5eb41",
+              "name": "respuesta",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2176,
+        832
+      ],
+      "id": "f7e919d6-6f60-4938-ac20-11c33d7bea60",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.respuesta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2384,
+        832
+      ],
+      "id": "43948fa9-403e-4648-bd18-805f4b2a599d",
+      "name": "Send a text message",
+      "webhookId": "57ae60fb-7586-4a43-b078-d2d05fefc33d",
+      "credentials": {
+        "telegramApi": {
+          "id": "3L4fXk0LSc6oBhII",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store2",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5b14db3f-8283-4bb3-8e0f-6fd9ad0e9d3f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e82e3220797ed309d32d995f57373031d276c3fcedcd7cea8965c4a6e72a0361"
+  },
+  "id": "utFzhZYP0Mqau9n3",
+  "tags": []
+}

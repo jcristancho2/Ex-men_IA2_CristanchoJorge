@@ -99,6 +99,9 @@ El resultado generado deberá tener la siguiente estructura mínima:
 
 El lenguaje debe ser claro, formal y práctico.
 
+qr
+
+
 ### **Evidencia de Respaldo**
 
 El sistema deberá mostrar o registrar:
