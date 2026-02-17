@@ -1,111 +1,257 @@
-# Agent PolicyFlow Lite
+# 🚀 PolicyFlow Lite – Asistente de Políticas con RAG para Telegram
+
+![License](https://img.shields.io/badge/license-MIT-green)
+![n8n](https://img.shields.io/badge/n8n-workflow-orange)
+![RAG](https://img.shields.io/badge/Arquitectura-RAG-blue)
+![Gemini](https://img.shields.io/badge/AI-Google%20Gemini-purple)
+![Qdrant](https://img.shields.io/badge/VectorDB-Qdrant-red)
+![MongoDB](https://img.shields.io/badge/Database-MongoDB-darkgreen)
+![Telegram](https://img.shields.io/badge/Interface-Telegram-2CA5E0)
+![Status](https://img.shields.io/badge/status-prototipo%20funcional-success)
+
+---
+
+## 🧾 Descripción
+
+**PolicyFlow Lite** es un asistente inteligente basado en **RAG (Retrieval-Augmented Generation)** que permite consultar políticas internas empresariales mediante lenguaje natural desde Telegram.
+
+El sistema indexa documentos de Recursos Humanos, recupera información semánticamente y genera respuestas estructuradas mostrando evidencia documental. Además, incorpora memoria conversacional persistente y respuestas garantizadas para consultas críticas.
+
+---
+
+## ✨ Características principales
+
+- 💬 Consultas en lenguaje natural vía Telegram
+- 🧠 Búsqueda semántica mediante RAG
+- 📚 Respuestas con evidencia y fragmentos fuente
+- 🗂 Memoria conversacional persistente (MongoDB)
+- 🛟 Respuestas críticas garantizadas
+- ⚙️ Automatización completa con n8n
+- 📑 Respuestas estructuradas y consistentes
+
+---
+
+## 🏗 Arquitectura
+
+Usuario (Telegram)
+│
+▼
+Telegram Trigger (n8n)
+│
+▼
+AI Agent
+├── Qdrant (Vector Search)
+├── MongoDB (Memoria)
+└── System Prompt (Reglas + Fallback)
+│
+▼
+Respuesta estructurada
+│
+▼
+Telegram Bot
 
 
-PolicyFlow Lite es una solución reducida que permite **consultar políticas internas de una empresa** y  **generar resúmenes operativos claros** , utilizando **Inteligencia Artificial Nivel 2** mediante  **RAG (Retrieval-Augmented Generation)** .
+---
 
-El sistema está diseñado para empleados que necesitan  **entender rápidamente una política interna** , sin leer documentos extensos, pero asegurando que la información entregada esté  **estrictamente respaldada por la política oficial** .
+## 🧠 Funcionamiento
 
-El objetivo es implementar un sistema que sea capaz de:
+### 1️⃣ Indexación del documento
 
-1. Consultar una política interna mediante lenguaje natural.
-2. Recuperar información relevante usando RAG.
-3. Generar un  **resumen operativo estructurado** .
-4. Evidenciar qué partes del documento fueron utilizadas.
+El flujo de entrenamiento realiza:
 
-## Contexto del Caso de Estudio
+- División del texto en fragmentos:
+  - **400 caracteres**
+  - **120 caracteres de overlap**
+- Generación de embeddings con Gemini
+- Almacenamiento en Qdrant (`examenIA2-id`)
 
-### **Caso Operativo**
+---
 
-Carlos trabaja en el área de Talento Humano de una empresa mediana. Frecuentemente recibe preguntas como:
+### 2️⃣ Procesamiento de consultas
 
-* ¿Cómo funciona la política de trabajo remoto?
-* ¿Cuántos días de permiso se pueden solicitar?
-* ¿Qué pasos debo seguir para una ausencia justificada?
+Cuando un usuario envía un mensaje:
 
-Las respuestas se encuentran en la  **Política Interna de Recursos Humanos** , un documento largo que pocos leen completo. PolicyFlow Lite se implementa para permitir generar **resúmenes claros y prácticos** de estas políticas, sin alterar su contenido.
+1. Telegram recibe el mensaje.
+2. Se extraen datos del usuario (`nombre`, `chat.id`, `texto`).
+3. Se recupera contexto desde Qdrant.
+4. Se carga memoria conversacional desde MongoDB.
+5. El AI Agent genera la respuesta final.
 
-## Alcance del Exámen
+---
 
-### **Alcance Funcional**
+### 3️⃣ Respuesta estructurada
 
-El sistema deberá permitir:
+Cada respuesta incluye:
 
-* Cargar **una única política interna** (por ejemplo, Política de Recursos Humanos).
-* Indexar dicha política en una base vectorial.
-* Recibir consultas en lenguaje natural.
-* Generar un **resumen operativo** basado únicamente en la política cargada.
-* Mostrar evidencia del contenido utilizado.
+- ✅ Título  
+- ✅ Descripción  
+- ✅ Condiciones  
+- ✅ Referencia  
+- ✅ Fragmentos utilizados  
 
-### **Fuera de Alcance**
+---
 
-En este exámen no se requiere:
+## 🛟 Fallback crítico
 
-* Manejo de múltiples políticas.
-* Generación de documentos PDF.
-* Autenticación o roles.
-* Acciones automáticas.
-* Interpretación legal o recomendaciones.
+El sistema garantiza respuestas para preguntas esenciales incluso si falla el RAG:
 
-## Documento Base
+- Política de **Trabajo Remoto**
+- **Días de Permiso**
+- **Ausencia Justificada**
 
-### **Política Interna**
+---
 
-Se trabajará con  **un solo documento** , por ejemplo:
+## ⚙️ Parámetros clave
 
-* Política de Recursos Humanos (formato PDF o TXT).
+| Parámetro | Valor |
+|---|---|
+| Chunk size | 400 caracteres |
+| Overlap | 120 caracteres |
+| Modelo embeddings | `models/gemini-embedding-001` |
+| Colección Qdrant | `examenIA2-id` |
+| Recuperación | retrieve-as-tool |
+| topK | 100 |
+| Memoria | `pruebasn8n.history-n8n` |
 
-Este documento será la **única fuente de información** del sistema.
+---
 
-### **Proceso de Indexación (RAG)**
+## 🧰 Stack tecnológico
 
-El estudiante deberá implementar:
+- **n8n** — Orquestación de workflows
+- **Google Gemini** — Embeddings y generación
+- **Qdrant** — Base vectorial
+- **MongoDB** — Memoria conversacional
+- **Telegram Bot API** — Interfaz de usuario
+- **Arquitectura RAG**
 
-1. Lectura del documento.
-2. División en fragmentos semánticos.
-3. Generación de embeddings.
-4. Almacenamiento en base vectorial.
-5. Asociación de metadatos mínimos (nombre de la política).
+---
 
-## Flujo de Consulta y Generación
+## 📂 Estructura del proyecto
 
-### **Consulta en Lenguaje Natural**
-
-El usuario realiza una consulta como:
-
-> “Explícame cómo funciona el permiso por calamidad doméstica.”
-
-### **Proceso RAG**
-
-El sistema deberá:
-
-1. Analizar la consulta.
-2. Ejecutar búsqueda semántica en la política cargada.
-3. Recuperar fragmentos relevantes.
-4. Construir un contexto controlado.
-5. Generar un resumen operativo usando solo ese contexto.
-
-Si la política no contiene información suficiente, el sistema debe indicarlo.
-
-## Producto Final
-
-### **Resumen Operativo**
-
-El resultado generado deberá tener la siguiente estructura mínima:
-
-* Título del tema consultado
-* Descripción clara y concisa
-* Pasos o condiciones principales
-* Referencia a la política utilizada
-
-El lenguaje debe ser claro, formal y práctico.
-
-qr
+PolicyFlow-Lite/
+│
+├── Workflow/
+│ └── IA2 PolicyFlow Lite.json
+│
+├── prompts/
+│ └── scriptEntrenamiento.txt
+│
+├── docs/
+│ └── politica.pdf
+│
+└── README.md
 
 
-### **Evidencia de Respaldo**
+---
 
-El sistema deberá mostrar o registrar:
+## 🚀 Instalación
 
-* Fragmentos recuperados.
-* Nombre del documento fuente.
-* Consulta realizada.
+### 1️⃣ Importar workflow en n8n
+
+Workflow → Import → IA2 PolicyFlow Lite.json
+
+
+---
+
+### 2️⃣ Configurar credenciales
+
+Configurar las siguientes integraciones:
+
+- Google Gemini API
+- Qdrant
+- Telegram Bot API
+- MongoDB
+
+---
+
+### 3️⃣ Indexar documento
+
+1. Abrir trigger **docentrenador**
+2. Subir archivo PDF o TXT
+3. Ejecutar flujo de indexación
+
+---
+
+### 4️⃣ Activar el bot
+
+- Activar trigger de Telegram
+- Enviar preguntas al bot
+- Recibir respuestas estructuradas automáticamente
+
+---
+
+## 🔄 Flujo de consulta
+
+Mensaje Telegram
+↓
+telegramTrigger
+↓
+Extracción de campos
+↓
+AI Agent
+├─ Recuperación Qdrant
+└─ Memoria MongoDB
+↓
+Respuesta estructurada
+↓
+Mensaje Telegram
+
+
+---
+
+## ✅ Casos de uso
+
+- Asistentes de RRHH
+- Bases de conocimiento internas
+- Bots corporativos
+- Sistemas de cumplimiento normativo
+- Prototipos SaaS con RAG
+
+---
+
+## 📌 Estado del proyecto
+
+- ✅ Prototipo funcional
+- ✅ Memoria persistente
+- ✅ Recuperación semántica activa
+- ✅ Respuestas críticas garantizadas
+- ✅ Integración Telegram operativa
+
+---
+
+## 🔮 Mejoras futuras
+
+- Panel web administrativo
+- Multi-documento y multi-área
+- Control de roles
+- Métricas de uso
+- Despliegue con Docker
+
+---
+
+## 🤝 Contribuciones
+
+Las contribuciones son bienvenidas:
+
+1. Fork del repositorio
+2. Crear rama feature
+3. Abrir Pull Request
+
+---
+
+## 📄 Licencia
+
+MIT License — libre uso y modificación.
+
+---
+
+## 👨‍💻 Autor
+
+**Jorge Andrés Cristancho Olarte**  
+Ingeniero Electrónico | Desarrollador de Software
+
+---
+
+## ⭐ Apoya el proyecto
+
+Si este proyecto te resulta útil, considera darle una ⭐ al repositorio.
